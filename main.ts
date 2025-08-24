@@ -1,0 +1,65 @@
+interface ProductType {
+	id: number
+	title: string
+	price: number
+	description: string
+	category: string
+	images: Array<string>
+}
+interface CategoryType {
+	name: string
+	slug: string
+}
+async function getAll(api: string) {
+	const res = await fetch(api)
+	const data = await res.json()
+	return data
+}
+let elProductList: Element | null = document.querySelector('.list')
+let elCategoryList: Element | null = document.querySelector('.category-list')
+if (elProductList && elCategoryList) {
+	elProductList.innerHTML = 'Loading...'
+	elCategoryList.innerHTML = 'Loading...'
+}
+
+getAll('https://dummyjson.com/products?limit=100').then(res => getProducts(res))
+
+getAll('https://dummyjson.com/products/categories').then(res =>
+	getCategoryProducts(res)
+)
+function getProducts(list: { products: ProductType[] }) {
+	if (elProductList) elProductList.innerHTML = ``
+	list.products.map((item: ProductType) => {
+		let elItem: HTMLLIElement = document.createElement('li')
+		elItem.innerHTML = `
+      <div class="w-[350px] rounded-md overflow-hidden bg-amber-200">
+        <img class='mb-2' src=${item.images[0]} alt="Product image" width='350' height='200'/>
+        <div class='p-2'>
+          <h2 class='font-bold text-[22px] mb-[5px]'>${item.title}</h2>
+          <p class='font-medium line-clamp-2 mb-[5px]'>${item.description}</p>
+          <div class='flex items-center justify-between'>
+            <strong>${item.category}</strong>
+            <strong>${item.price}</strong>
+          </div>
+        </div>
+      </div>
+    `
+		elProductList?.appendChild(elItem)
+	})
+}
+function getCategoryProducts(list: CategoryType[]) {
+	if (elCategoryList) elCategoryList.innerHTML = ''
+	list.map((item: CategoryType) => {
+		let elButton: HTMLButtonElement = document.createElement('button')
+		elButton.textContent = item.name
+		elButton.classList =
+			'p-2 rounded-md bg-amber-200 text-white duration-300 hover:scale-[1.1] font-semibold cursor-pointer'
+		elCategoryList?.appendChild(elButton)
+		elButton.addEventListener('click', () => {
+			if (elProductList) elProductList.innerHTML = 'Loading...'
+			getAll(`https://dummyjson.com/products/category/${item.slug}`).then(res =>
+				getProducts(res)
+			)
+		})
+	})
+}
